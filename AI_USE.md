@@ -32,3 +32,9 @@ tools were used and for what. The acknowledgements in `paper/main.tex` summarize
   from scratch and compares `final/paper/numbers.tex`; each member opens every new reference
   (Bradley and Terry 1952; Berkson 1950; Owen 2007; Cameron, Gelbach and Miller 2011; Gneiting and Raftery 2007;
   Guo et al. 2017; Hvattum and Arntzen 2010).
+- **11 December 2026 (submitted version).** Claude merged Xinran's professor-feedback edits with earlier accuracy
+  fixes and trimmed the text back to six pages. It also added the missing intervals: smoothed coefficients,
+  the both-players-30-games row, the seed spread in the simulation table, and the player-level bootstrap for the calibration
+  error and for the share of the spline's gain from large gaps (`final/src/calib_boot.py`). It reran `score.py` from
+  the raw 2015 files; every test-month score matches the committed `scores.json` to within 1e-9. The video link
+  now points to the unlisted YouTube upload. `final/paper/paper.pdf` is the submitted PDF.

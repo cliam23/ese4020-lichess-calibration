@@ -108,7 +108,12 @@ base_f = np.array(cv[BASE]["fold_loss"])
 for key, label, par in MODELS:
     d = np.array(cv[key]["fold_loss"]) - base_f
     f, m_ = tb("2015-02"), tb("2015-03")
-    calib = lambda mo: "--" if sc["months"][mo]["metrics"][key]["calib"] is None else f"{sc['months'][mo]['metrics'][key]['calib']:.4f}"
+    def calib(mo):
+        v = sc["months"][mo]["metrics"][key]["calib"]
+        if v is None:
+            return "--"
+        ci = json.load(open(f"{R}/calib_boot.json"))["months"][mo]["calib_" + key]["ci"]
+        return f"{v:.4f} $\\pm$ {(ci[1] - ci[0]) / 2:.4f}"
     rows.append(" & ".join([label, par,
                             "--" if key == BASE else f"{mn(1e4 * d.mean(), 2)} $\\pm$ {1e4 * d.std(ddof=1) / np.sqrt(len(d)):.2f}",
                             f"{f['brier'][key][0]:.4f} $\\pm$ {hw(f['brier'][key]):.4f}", calib("2015-02"),
@@ -162,16 +167,26 @@ order = lambda mm: [k for k, _ in sorted(((k, bt[mm]["player"]["loss"][k][0]) fo
 put("orderSame", "the same" if order("2015-02") == order("2015-03") else "a different")
 
 
-# where the flexible models gain (February)
-zf = np.load(f"{R}/test_2015-02.npz")
-dd = zf["d"]
-big = np.abs(dd) > 400
-Lb = zf["L_" + BASE].astype(float)
-put("bigGapShare", f"{100 * big.mean():.0f}")
+# where the flexible models gain (February) and calibration-error intervals (player bootstrap, calib_boot.py)
+cb = J("calib_boot.json")["months"]
+cf = cb["2015-02"]
+put("bigGapShare", f"{100 * cf['bigfrac']['point']:.0f}")
+put("bigGapShareLo", f"{100 * cf['bigfrac']['ci'][0]:.1f}")
+put("bigGapShareHi", f"{100 * cf['bigfrac']['ci'][1]:.1f}")
 for key, nm in (("spline", "Spline"), ("boost", "Boost")):
-    gn = Lb - zf["L_" + key].astype(float)
-    put(f"gainBig{nm}", f"{100 * gn[big].sum() / gn.sum():.0f}")
+    put(f"gainBig{nm}", f"{100 * cf['bigshare_' + key]['point']:.0f}")
+    put(f"gainBig{nm}Lo", f"{100 * cf['bigshare_' + key]['ci'][0]:.0f}")
+    put(f"gainBig{nm}Hi", f"{100 * cf['bigshare_' + key]['ci'][1]:.0f}")
     put(f"gainPct{nm}", f"{100 * abs(fe['d_base'][key][0] / fe['d_elo'][BASE][0]):.0f}")
+for mo, tag in (("2015-02", "Feb"), ("2015-03", "Mar")):
+    for key, nm in (("elo", "Elo"), (BASE, "Base"), ("spline", "Spline")):
+        c = cb[mo]["calib_" + key]
+        put(f"calib{nm}{tag}Lo", f"{c['ci'][0]:.4f}")
+        put(f"calib{nm}{tag}Hi", f"{c['ci'][1]:.4f}")
+    c = cb[mo]["calib_elo_minus_base"]
+    put(f"calibDiff{tag}", f"{c['point']:.4f}")
+    put(f"calibDiff{tag}Lo", f"{c['ci'][0]:.4f}")
+    put(f"calibDiff{tag}Hi", f"{c['ci'][1]:.4f}")
 
 # ---------------------------------------------------------------- advantage table
 GROUPS = ["Bullet", "Blitz", "Classical", "All"]
@@ -260,7 +275,7 @@ bj = lambda grp: trip("2015-01", "player", grp, "slope_ratio")
 def nrow(label, share, t):
     return f"{label} & {share} & {mn(t[0], 3)} {ci(t[1], t[2], 1, 3)} \\\\"
 rows = [nrow("All games", "100\\%", bj("All"))]
-for grp, lab in (("games>=10", r"Both players $\ge$10 games in January"), ("games>=100", r"Both players $\ge$100 games")):
+for grp, lab in (("games>=10", r"Both players $\ge$10 games in January"), ("games>=30", r"Both players $\ge$30 games"), ("games>=100", r"Both players $\ge$100 games")):
     rows.append(nrow(lab, f"{100 * bc['2015-01']['player']['share'][grp]:.0f}\\%", bj(grp)))
 rows.append(r"\midrule")
 hshare = f"{100 * sm['share_of_games']:.0f}\\%"
@@ -301,6 +316,16 @@ put("simClassEdgePPFifty", f"{100 * sim_at('classical', 50, 'edge_pp'):.2f}")
 put("simClassEdgePPErr", f"{100 * (sim_at('classical', 50, 'edge_pp') / (elo_p(sim['true_edge_pts']) - 0.5) - 1):.0f}")
 put("simBerkEdgePPHigh", f"{100 * sim_at('berkson', 150, 'edge_pp'):.2f}")
 put("gapVar", f"{sim['var_d']:.0f}")
+# seed spread across the 20 seeds, worst case over the sigmas shown in the table
+_sd = {k: 0.0 for k in ("slope_ratio", "edge_pp", "edge_pts")}
+for _kind in ("classical", "posterior", "berkson"):
+    for _s in (0, 30, 50, 55, 60, 70, 110, 150):
+        if _s in sg and sim["kinds"][_kind][sg.index(_s)] is not None:
+            for _k in _sd:
+                _sd[_k] = max(_sd[_k], float(np.std(sim["kinds"][_kind][sg.index(_s)][_k], ddof=1)))
+put("simSdSlope", f"{_sd['slope_ratio']:.3f}")
+put("simSdPP", f"{100 * _sd['edge_pp']:.2f}")
+put("simSdPts", f"{_sd['edge_pts']:.1f}")
 put("gapSD", f"{math.sqrt(sim['var_d']):.0f}")
 rows = []
 for s_ in (0, 30, 50, 56 if 56 in sg else 55, 60, 70, 110, 150):

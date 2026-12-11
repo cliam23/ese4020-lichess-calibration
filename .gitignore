@@ -12,3 +12,7 @@ paper/build.log
 parse.log
 results/*.log
 run_parse.sh
+final/paper/*.aux
+final/paper/*.log
+final/paper/*.out
+final/paper/main.pdf

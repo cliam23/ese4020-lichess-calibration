@@ -29,6 +29,7 @@ done
 "$PY" -I src/boot_test.py results 2015-02 --B 2000
 "$PY" -I src/boot_test.py results 2015-03 --B 2000
 "$PY" -I src/boot_test.py results 2015-03L --B 2000
+"$PY" -I src/calib_boot.py results 2000   # player-level intervals for the calibration error and tail share
 for m in 2015-01 2015-02 2015-03; do for s in game day player; do
   "$PY" -I src/boot_coef.py results $m data/headers_$m.csv $s 1000
 done; done

@@ -2,6 +2,8 @@
 
 ESE 4020 (Statistics for Data Science, Penn, Fall 2026) final project. Liam Campbell, Xinran Gao, Pedro Sánchez-Gil Galindo.
 
+> **Final paper (11 December 2026): "Is the Elo Formula Calibrated on Displayed Lichess Ratings?"** The submitted version is built by the pipeline in [`final/`](final/README_FINAL.md); `final/run_all.sh` rebuilds `final/paper/main.pdf` from the raw files. It adds a second test month (March 2015, declared before download), player-level bootstrap intervals and three noise simulations. The rest of this README describes the early draft (January and February only, day-level bootstrap).
+
 **Question.** Do Lichess rating gaps predict game outcomes as well as the Elo expected-score formula claims, and how large is White's advantage across rating levels and time controls?
 
 With S = White's score (1, 1/2 or 0) and d = WhiteElo − BlackElo, Elo predicts
